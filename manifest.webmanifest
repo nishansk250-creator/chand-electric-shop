@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "CHAND ELECTRIC SHOP",
+  "short_name": "Chand Shop",
+  "description": "Find products, cabinet numbers and prices for CHAND ELECTRIC SHOP.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f4f7",
+  "theme_color": "#c8641e",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
