@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CHAND ELECTRIC SHOP</title>
+<meta name="claude:search" content="Stock locator app for CHAND ELECTRIC SHOP. Type a product name to see which almari (cupboard) number it is kept in, and add, edit or delete products with their almari numbers. Looks like a simple inventory finder with a big search box and cupboard number badges.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f1f4f7;--card:#ffffff;--ink:#12263a;--muted:#5d6f80;--line:#d5dde5;--accent:#c8641e;--accent-ink:#ffffff;--badge:#12263a;--badge-ink:#ffd34d;--danger:#b3261e;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a24;--card:#17252f;--ink:#e8eef3;--muted:#9fb1c0;--line:#2b3d4a;--accent:#f08a43;--accent-ink:#1a1006;--badge:#ffd34d;--badge-ink:#12263a;--danger:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a24;--card:#17252f;--ink:#e8eef3;--muted:#9fb1c0;--line:#2b3d4a;--accent:#f08a43;--accent-ink:#1a1006;--badge:#ffd34d;--badge-ink:#12263a;--danger:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.4}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:26px;letter-spacing:.5px;margin:6px 0 2px;text-align:left}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+.bar{height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,var(--badge-ink) 18px 36px);margin-bottom:14px}
+input{width:100%;font:inherit;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.search{font-size:20px;border-color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:var(--accent-ink);font-weight:700}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);font-weight:600;padding:8px 12px}
+button.danger{color:var(--danger);border-color:var(--danger)}
+h2{font-size:18px;margin:26px 0 10px}
+.res{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.badge{min-width:76px;text-align:center;background:var(--badge);color:var(--badge-ink);border-radius:10px;padding:8px 6px;line-height:1.1}
+.badge small{display:block;font-size:12px;font-weight:600}
+.badge b{font-size:30px}
+.name{flex:1;font-size:19px;font-weight:700;word-break:break-word}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.empty{color:var(--muted);padding:14px;border:2px dashed var(--line);border-radius:12px}
+.row{display:flex;gap:10px}
+.row input:last-child{max-width:130px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.grp summary{padding:12px 14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between}
+.grp ul{margin:0;padding:0 14px 10px 32px}
+.grp li{padding:4px 0}
+.msg{min-height:22px;color:var(--accent);font-weight:600;margin:8px 0 0}
+textarea{width:100%;min-height:90px;font:14px monospace;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.edit input{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CHAND ELECTRIC SHOP</h1>
+  <p class="sub">Find which cabinet a product is in</p>
+  <div class="bar"></div>
+
+  <input id="q" class="search" type="search" placeholder="Search product, e.g. modular switch" autocomplete="off">
+  <div id="results" aria-live="polite"></div>
+
+  <h2>Add a product</h2>
+  <div class="row">
+    <input id="pn" placeholder="Product name">
+    <input id="an" placeholder="Cabinet no." inputmode="text">
+  </div>
+  <div style="margin-top:10px"><input id="price" type="number" min="0" step="0.01" placeholder="Price (₹)"></div>
+  <div style="margin-top:10px"><button id="add">Add product</button></div>
+  <div class="msg" id="msg"></div>
+
+  <h2>All cabinets</h2>
+  <div id="all"></div>
+
+  <h2>Backup</h2>
+  <p class="sub">Your list is saved in this browser. Copy a backup now and then, so you can restore it if the phone data is cleared.</p>
+  <div class="acts"><button class="ghost" id="copy">Copy backup</button><button class="ghost" id="restore">Restore from box</button></div>
+  <textarea id="box" placeholder="Backup text appears here. To restore, paste it here and tap Restore." style="margin-top:10px"></textarea>
+</div>
+<script>
+(function(){
+var KEY="chand_electric_shop_items_v1";
+var items=[];
+var editId=null, delId=null;
+function load(){try{var s=localStorage.getItem(KEY);items=s?JSON.parse(s):[];if(!Array.isArray(items))items=[];}catch(e){items=[];}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){say("Could not save on this device.");}}
+function $(i){return document.getElementById(i);}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function say(t){$("msg").textContent=t;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function norm(t){return t.toLowerCase().replace(/\s+/g," ").trim();}
+
+function card(it){
+  if(editId===it.id){
+    return '<div class="res edit" style="display:block"><input id="en" value="'+esc(it.name)+'"><input id="ea" value="'+esc(it.almari)+'" placeholder="Cabinet no."><input id="ep" type="number" min="0" step="0.01" value="'+esc(it.price||"")+'" placeholder="Price (₹)"><div class="acts"><button data-a="saveedit" data-id="'+it.id+'">Save changes</button><button class="ghost" data-a="canceledit">Cancel</button></div></div>';
+  }
+  var del=delId===it.id
+    ? '<button class="ghost danger" data-a="confirmdel" data-id="'+it.id+'">Yes, delete</button><button class="ghost" data-a="canceldel">Keep</button>'
+    : '<button class="ghost" data-a="edit" data-id="'+it.id+'">Edit</button><button class="ghost danger" data-a="del" data-id="'+it.id+'">Delete</button>';
+  return '<div class="res"><div class="badge"><small>Cabinet</small><b>'+esc(it.almari)+'</b></div><div style="flex:1"><div class="name">'+esc(it.name)+'</div><div>Price: ₹'+esc(it.price||"0")+'</div><div class="acts">'+del+'</div></div></div>';
+}
+function renderResults(){
+  var q=norm($("q").value), out=$("results");
+  if(!q){out.innerHTML=items.length?'':'<div class="empty">No products yet. Add your first product below.</div>';return;}
+  var words=q.split(" ");
+  var hit=items.filter(function(it){var n=norm(it.name);return words.every(function(w){return n.indexOf(w)>-1;});});
+  out.innerHTML=hit.length?'<div style="margin-top:12px">'+hit.map(card).join("")+'</div>':'<div class="empty" style="margin-top:12px">Nothing found for “'+esc($("q").value)+'”. Check the spelling or add it below.</div>';
+}
+function renderAll(){
+  var g={};items.forEach(function(it){var k=it.almari;(g[k]=g[k]||[]).push(it);});
+  var keys=Object.keys(g).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true});});
+  $("all").innerHTML=keys.length?keys.map(function(k){
+    return '<details class="grp"><summary><span>Cabinet '+esc(k)+'</span><span>'+g[k].length+' items</span></summary><ul>'+g[k].map(function(it){return '<li>'+esc(it.name)+' — ₹'+esc(it.price||"0")+'</li>';}).join("")+'</ul></details>';
+  }).join(""):'<div class="empty">Nothing here yet.</div>';
+}
+function render(){renderResults();renderAll();}
+
+$("q").addEventListener("input",function(){editId=null;delId=null;renderResults();});
+$("add").addEventListener("click",function(){
+  var n=$("pn").value.trim(), a=$("an").value.trim(), p=$("price").value.trim();
+  if(!n||!a){say("Enter the product name and cabinet number.");return;}
+  items.push({id:uid(),name:n,almari:a,price:p});save();
+  $("pn").value="";$("an").value="";$("price").value="";say("Added: "+n+" in cabinet "+a);$("pn").focus();render();
+});
+$("pn").addEventListener("keydown",function(e){if(e.key==="Enter")$("an").focus();});
+$("an").addEventListener("keydown",function(e){if(e.key==="Enter")$("add").click();});
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-a]");if(!b)return;
+  var a=b.getAttribute("data-a"), id=b.getAttribute("data-id");
+  if(a==="edit"){editId=id;delId=null;}
+  else if(a==="canceledit"){editId=null;}
+  else if(a==="saveedit"){
+    var n=$("en").value.trim(), ar=$("ea").value.trim(), p=$("ep").value.trim();
+    if(n&&ar){items.forEach(function(it){if(it.id===id){it.name=n;it.almari=ar;it.price=p;}});save();editId=null;}
+  }
+  else if(a==="del"){delId=id;editId=null;}
+  else if(a==="canceldel"){delId=null;}
+  else if(a==="confirmdel"){items=items.filter(function(it){return it.id!==id;});save();delId=null;}
+  render();
+});
+
+$("copy").addEventListener("click",function(){
+  var t=JSON.stringify(items);$("box").value=t;
+  try{navigator.clipboard.writeText(t).then(function(){say("Backup copied.");},function(){say("Select the text in the box and copy it.");});}
+  catch(e){say("Select the text in the box and copy it.");}
+});
+$("restore").addEventListener("click",function(){
+  try{
+    var d=JSON.parse($("box").value);
+    if(!Array.isArray(d))throw 0;
+    items=d.filter(function(x){return x&&x.name&&x.almari;}).map(function(x){return{id:x.id||uid(),name:String(x.name),almari:String(x.almari),price:x.price==null?"":String(x.price)};});
+    save();say("Restored "+items.length+" products.");render();
+  }catch(e){say("That backup text is not valid.");}
+});
+load();render();
+})();
+</script>
+</body>
+</html>
